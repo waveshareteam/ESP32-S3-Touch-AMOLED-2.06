@@ -24,9 +24,10 @@ playback configuration from commit
 1b48ebd7863695bf80d384c6c09af6299a6d7d0e. The local integration keeps the
 Brookesia application lifecycle, board codec access, dual-microphone AFE,
 and UI instead of importing the complete upstream board and application
-framework. On ESP32-S3-Touch-AMOLED-2.06, the AFE consumes the ES7210's two
-standard-I2S microphone channels. AEC is disabled because the board does not
-route an ES8311 playback-reference channel into the ADC stream.
+framework. On ESP32-S3-Touch-AMOLED-2.16, the firmware reads the ES7210's
+four-slot TDM stream and feeds MIC1, MIC2, and the MIC3 playback reference to
+the AFE. The fourth slot is captured by the board audio path but is not used by
+the AFE.
 
 The imported OGG demuxer is distributed under the MIT license in `LICENSE`.
 Any optional prompt recordings must be reviewed and licensed separately by

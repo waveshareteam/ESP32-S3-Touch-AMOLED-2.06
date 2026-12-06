@@ -53,7 +53,7 @@ constexpr uint32_t PREROLL_ENCODE_TIMEOUT_MS = 15000;
 constexpr uint32_t UPLINK_FIRST_PACKET_TIMEOUT_MS = 3000;
 constexpr uint32_t CONTROL_EVENT_POST_TIMEOUT_MS = 100;
 constexpr uint32_t LIFECYCLE_WAIT_MS = 10000;
-constexpr uint32_t PLAYBACK_IDLE_WAIT_MS = 1000;
+constexpr uint32_t PLAYBACK_IDLE_WAIT_MS = 1500;
 constexpr size_t CONTROL_QUEUE_LENGTH = 24;
 constexpr size_t PCM_QUEUE_LENGTH = 40;
 constexpr size_t PLAYBACK_QUEUE_LENGTH = 10;
@@ -74,26 +74,6 @@ constexpr size_t MAX_DEVICE_PCM_SAMPLES =
     DEVICE_AUDIO_SAMPLE_RATE * MAX_SERVER_FRAME_DURATION_MS / 1000 + 256;
 constexpr size_t MAX_SERVER_PCM_BYTES =
     MAX_SERVER_PCM_SAMPLES * sizeof(int16_t);
-
-void logServiceInfoHeap(const char *context)
-{
-    ESP_UTILS_LOGI(
-        "Service info heap (%s): internal free=%u, largest=%u; PSRAM free=%u, largest=%u",
-        context,
-        static_cast<unsigned int>(
-            heap_caps_get_free_size(MALLOC_CAP_INTERNAL | MALLOC_CAP_8BIT)
-        ),
-        static_cast<unsigned int>(
-            heap_caps_get_largest_free_block(MALLOC_CAP_INTERNAL | MALLOC_CAP_8BIT)
-        ),
-        static_cast<unsigned int>(
-            heap_caps_get_free_size(MALLOC_CAP_SPIRAM | MALLOC_CAP_8BIT)
-        ),
-        static_cast<unsigned int>(
-            heap_caps_get_largest_free_block(MALLOC_CAP_SPIRAM | MALLOC_CAP_8BIT)
-        )
-    );
-}
 
 bool netifHasIpv4(const char *if_key)
 {
@@ -318,18 +298,12 @@ bool XiaozhiApp::prepareUiResources()
     if (!lifecycle_lock || _destroying.load() || _deinit_in_progress.load()) {
         return false;
     }
-    if (_ui_resources_prepared) {
-        return true;
-    }
     _ui = _ui ? _ui : new (std::nothrow) XiaozhiUi();
     if (!_ui) {
         return false;
     }
-    // preload() takes the GUI lock only for font decoding; file reads remain
-    // outside it. Missing fonts retain the built-in fallback for this boot.
-    (void)_ui->preload();
-    _ui_resources_prepared = true;
-    return true;
+    // Missing fonts retain the built-in fallback for this boot.
+    return _ui->preload();
 }
 
 bool XiaozhiApp::init()
@@ -397,10 +371,7 @@ bool XiaozhiApp::init()
         setError(ESP_ERR_NO_MEM, "Create Xiaozhi helpers");
         return false;
     }
-    if (!_ui_resources_prepared) {
-        (void)_ui->preload();
-        _ui_resources_prepared = true;
-    }
+    (void)_ui->preload();
 
     esp_err_t ret = esp_netif_init();
     if (ret != ESP_OK && ret != ESP_ERR_INVALID_STATE) {
@@ -539,7 +510,6 @@ bool XiaozhiApp::deinit()
     destroyUi();
     delete _ui;
     _ui = nullptr;
-    _ui_resources_prepared = false;
     delete _activation_prompt;
     _activation_prompt = nullptr;
     delete _activation_client;
@@ -644,7 +614,8 @@ void XiaozhiApp::createUi()
     lv_obj_set_style_bg_opa(_page_root, LV_OPA_COVER, LV_PART_MAIN);
     lv_obj_clear_flag(_page_root, LV_OBJ_FLAG_SCROLLABLE);
 
-    // Use wrapped subtitles so longer server replies remain readable.
+    // The 480 x 480 AMOLED needs wrapped subtitles; a scrolling single line
+    // hides most server replies and is hard to read.
     if (!_ui->create(_page_root, uiActionCallback, this, true)) {
         destroyUi();
         return;
@@ -690,8 +661,46 @@ void XiaozhiApp::refreshUi()
     xSemaphoreGive(_state_mutex);
 
     State state = _state.load();
+    XiaozhiUi::Mode mode = XiaozhiUi::Mode::Error;
+    const char *hint = "Tap to retry";
+    switch (state) {
+    case State::NetworkRequired:
+        mode = XiaozhiUi::Mode::Offline;
+        hint = "Connect to Wi-Fi in Settings";
+        break;
+    case State::Preparing:
+    case State::Connecting:
+        mode = XiaozhiUi::Mode::Busy;
+        hint = "Connecting…";
+        break;
+    case State::ActivationRequired:
+        mode = XiaozhiUi::Mode::Activation;
+        hint = "Tap the button for activation help";
+        break;
+    case State::Ready:
+        mode = XiaozhiUi::Mode::Ready;
+        hint = "Tap the button to talk";
+        break;
+    case State::Listening:
+        mode = XiaozhiUi::Mode::Listening;
+        hint = "Listening…";
+        break;
+    case State::Processing:
+        mode = XiaozhiUi::Mode::Thinking;
+        hint = "Thinking…";
+        break;
+    case State::Speaking:
+        mode = XiaozhiUi::Mode::Speaking;
+        hint = "Tap the button to interrupt";
+        break;
+    case State::Error:
+    default:
+        break;
+    }
     _ui->setNetworkReady(_network_ready.load());
     _ui->setStatus(stateText(state));
+    _ui->setMode(mode);
+    _ui->setHint(hint);
     _ui->setChatMessage(role, text);
     _ui->setEmotion(emotion[0] ? emotion : "neutral");
     _ui->setActivation(
@@ -1384,11 +1393,7 @@ bool XiaozhiApp::prepareChat()
         _activation_phase == ActivationPhase::WaitingForBinding ||
         _activation_phase == ActivationPhase::BoundPendingSuccess;
     ScopedXiaozhiInfo service;
-    logServiceInfoHeap("before request");
     esp_err_t ret = esp_xiaozhi_chat_get_info(&service.value);
-    if (ret != ESP_OK) {
-        logServiceInfoHeap(esp_err_to_name(ret));
-    }
     if (!canPrepare()) {
         return false;
     }
@@ -1720,6 +1725,14 @@ bool XiaozhiApp::ensureAudioReady()
     }
     _audio_session_acquired.store(true);
 
+    ret = bsp_extra_codec_init();
+    if (ret != ESP_OK) {
+        setError(ret, "Initialize audio codec");
+        shutdownAudio();
+        return false;
+    }
+    _codec_claimed.store(true);
+
     ret = bsp_extra_codec_set_voice_fs(
         DEVICE_AUDIO_SAMPLE_RATE,
         16,
@@ -1732,7 +1745,6 @@ bool XiaozhiApp::ensureAudioReady()
         shutdownAudio();
         return false;
     }
-    _codec_claimed.store(true);
     if (!_audio_processor || !_audio_processor->initialize()) {
         setError(ESP_FAIL, "Initialize Xiaozhi audio processor");
         shutdownAudio();

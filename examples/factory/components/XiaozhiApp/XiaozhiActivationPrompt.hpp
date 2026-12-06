@@ -35,6 +35,11 @@ private:
     static constexpr size_t CODE_CAPACITY = 64;
     static constexpr int TASK_STACK_SIZE = 24 * 1024;
 
+    struct PromptAsset {
+        uint8_t *data = nullptr;
+        size_t size = 0;
+    };
+
     SemaphoreHandle_t _mutex = nullptr;
     TaskHandle_t _task = nullptr;
     std::atomic<bool> _running{false};
@@ -45,9 +50,16 @@ private:
     char _pending_code[CODE_CAPACITY] = {};
     char _announced_code[CODE_CAPACITY] = {};
     bool _pending_success = false;
+    PromptAsset _activation_asset;
+    PromptAsset _success_asset;
+    PromptAsset _digit_assets[CODE_CAPACITY];
+    size_t _digit_asset_count = 0;
 
     bool shouldContinue() const;
     bool releaseAudioSession();
+    bool preparePromptAssets(const char *activation_code, bool success);
+    bool loadPromptAsset(const char *path, PromptAsset *asset);
+    void releasePromptAssets();
     void run();
 
     static void taskEntry(void *arg);

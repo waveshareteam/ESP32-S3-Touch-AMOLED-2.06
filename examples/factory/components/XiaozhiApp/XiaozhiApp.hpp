@@ -136,7 +136,6 @@ private:
     lv_obj_t *_page_root = nullptr;
     lv_timer_t *_ui_timer = nullptr;
     XiaozhiUi *_ui = nullptr;
-    bool _ui_resources_prepared = false;
     XiaozhiActivationClient *_activation_client = nullptr;
     XiaozhiActivationPrompt *_activation_prompt = nullptr;
     XiaozhiAudioProcessor *_audio_processor = nullptr;

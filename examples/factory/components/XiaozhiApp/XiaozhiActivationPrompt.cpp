@@ -14,6 +14,8 @@
 #include "bsp/esp-bsp.h"
 #include "bsp_board_extra.h"
 #include "decoder/impl/esp_opus_dec.h"
+#include "esp_heap_caps.h"
+#include "freertos/idf_additions.h"
 #include "third_party/xiaozhi_esp32/ogg_demuxer.h"
 
 #ifdef ESP_UTILS_LOG_TAG
@@ -53,6 +55,7 @@ XiaozhiActivationPrompt::~XiaozhiActivationPrompt()
         vSemaphoreDelete(_mutex);
         _mutex = nullptr;
     }
+    releasePromptAssets();
 }
 
 bool XiaozhiActivationPrompt::start(const char *activation_code, bool force)
@@ -83,20 +86,27 @@ bool XiaozhiActivationPrompt::start(const char *activation_code, bool force)
     _running.store(true);
     xSemaphoreGive(_mutex);
 
-    BaseType_t result = xTaskCreatePinnedToCore(
+    if (!preparePromptAssets(activation_code, false)) {
+        _running.store(false);
+        return false;
+    }
+
+    BaseType_t result = xTaskCreatePinnedToCoreWithCaps(
                             taskEntry,
                             "xiaozhi_activation",
                             TASK_STACK_SIZE,
                             this,
                             5,
                             &_task,
-                            0
+                            0,
+                            MALLOC_CAP_SPIRAM | MALLOC_CAP_8BIT
                         );
     if (result != pdPASS) {
         if (xSemaphoreTake(_mutex, portMAX_DELAY) == pdTRUE) {
             _task = nullptr;
             xSemaphoreGive(_mutex);
         }
+        releasePromptAssets();
         _running.store(false);
         ESP_UTILS_LOGE("Failed to create activation prompt task");
         return false;
@@ -124,14 +134,21 @@ bool XiaozhiActivationPrompt::playSuccess()
     _running.store(true);
     xSemaphoreGive(_mutex);
 
-    BaseType_t result = xTaskCreatePinnedToCore(
+    if (!preparePromptAssets(nullptr, true)) {
+        _running.store(false);
+        return false;
+    }
+
+    // The 24 KB stack does not fit in fragmented internal RAM; keep it in PSRAM.
+    BaseType_t result = xTaskCreatePinnedToCoreWithCaps(
                             taskEntry,
                             "xiaozhi_success",
                             TASK_STACK_SIZE,
                             this,
                             5,
                             &_task,
-                            0
+                            0,
+                            MALLOC_CAP_SPIRAM | MALLOC_CAP_8BIT
                         );
     if (result != pdPASS) {
         if (xSemaphoreTake(_mutex, portMAX_DELAY) == pdTRUE) {
@@ -139,6 +156,7 @@ bool XiaozhiActivationPrompt::playSuccess()
             _pending_success = false;
             xSemaphoreGive(_mutex);
         }
+        releasePromptAssets();
         _running.store(false);
         ESP_UTILS_LOGE("Failed to create success prompt task");
         return false;
@@ -210,6 +228,101 @@ bool XiaozhiActivationPrompt::releaseAudioSession()
     return true;
 }
 
+bool XiaozhiActivationPrompt::loadPromptAsset(const char *path, PromptAsset *asset)
+{
+    if (path == nullptr || asset == nullptr) {
+        return false;
+    }
+    asset->data = nullptr;
+    asset->size = 0;
+
+    FILE *file = fopen(path, "rb");
+    if (!file) {
+        ESP_UTILS_LOGE("Unable to open prompt asset: %s", path);
+        return false;
+    }
+    if (fseek(file, 0, SEEK_END) != 0) {
+        fclose(file);
+        return false;
+    }
+    const long file_size = ftell(file);
+    if (file_size <= 0 || file_size > static_cast<long>(MAX_OGG_FILE_SIZE) ||
+            fseek(file, 0, SEEK_SET) != 0) {
+        fclose(file);
+        ESP_UTILS_LOGE("Invalid prompt asset size: %s", path);
+        return false;
+    }
+
+    auto *data = static_cast<uint8_t *>(heap_caps_malloc(
+        static_cast<size_t>(file_size), MALLOC_CAP_SPIRAM | MALLOC_CAP_8BIT
+    ));
+    if (!data) {
+        fclose(file);
+        ESP_UTILS_LOGE("No PSRAM for prompt asset: %s", path);
+        return false;
+    }
+    const size_t bytes_read = fread(data, 1, static_cast<size_t>(file_size), file);
+    fclose(file);
+    if (bytes_read != static_cast<size_t>(file_size)) {
+        heap_caps_free(data);
+        ESP_UTILS_LOGE("Prompt asset read failed: %s", path);
+        return false;
+    }
+    asset->data = data;
+    asset->size = bytes_read;
+    return true;
+}
+
+void XiaozhiActivationPrompt::releasePromptAssets()
+{
+    auto release = [](PromptAsset *asset) {
+        if (asset && asset->data) {
+            heap_caps_free(asset->data);
+            asset->data = nullptr;
+            asset->size = 0;
+        }
+    };
+    release(&_activation_asset);
+    release(&_success_asset);
+    for (auto &asset : _digit_assets) {
+        release(&asset);
+    }
+    _digit_asset_count = 0;
+}
+
+bool XiaozhiActivationPrompt::preparePromptAssets(const char *activation_code, bool success)
+{
+    releasePromptAssets();
+    char path[96] = {};
+    if (success) {
+        snprintf(path, sizeof(path), "%s/success.ogg", PROMPT_DIRECTORY);
+        return loadPromptAsset(path, &_success_asset);
+    }
+    if (activation_code == nullptr || activation_code[0] == '\0') {
+        return false;
+    }
+    snprintf(path, sizeof(path), "%s/activation.ogg", PROMPT_DIRECTORY);
+    if (!loadPromptAsset(path, &_activation_asset)) {
+        return false;
+    }
+    for (const char *digit = activation_code; *digit; ++digit) {
+        if (*digit < '0' || *digit > '9') {
+            continue;
+        }
+        if (_digit_asset_count >= CODE_CAPACITY) {
+            releasePromptAssets();
+            return false;
+        }
+        snprintf(path, sizeof(path), "%s/%c.ogg", PROMPT_DIRECTORY, *digit);
+        if (!loadPromptAsset(path, &_digit_assets[_digit_asset_count])) {
+            releasePromptAssets();
+            return false;
+        }
+        ++_digit_asset_count;
+    }
+    return true;
+}
+
 void XiaozhiActivationPrompt::run()
 {
     char activation_code[CODE_CAPACITY] = {};
@@ -245,12 +358,18 @@ void XiaozhiActivationPrompt::run()
         goto cleanup;
     }
     _audio_session_acquired.store(true);
+
+    codec_result = bsp_extra_codec_init();
+    if (codec_result != ESP_OK) {
+        ESP_UTILS_LOGE("Initialize activation prompt codec failed: %s",
+                       esp_err_to_name(codec_result));
+        goto cleanup;
+    }
+    _codec_claimed.store(true);
+
     codec_result = bsp_extra_codec_set_fs(
                        SAMPLE_RATE, 16, I2S_SLOT_MODE_STEREO
                    );
-    if (codec_result == ESP_OK) {
-        _codec_claimed.store(true);
-    }
     if (codec_result == ESP_OK && shouldContinue()) {
         bsp_extra_codec_mute_set(false);
     }
@@ -266,40 +385,11 @@ void XiaozhiActivationPrompt::run()
     }
 
     {
-        auto play_file = [&](const char *path) -> bool {
-            if (!shouldContinue()) {
+        auto play_file = [&](const PromptAsset &asset, const char *path) -> bool {
+            if (!shouldContinue() || asset.data == nullptr || asset.size == 0) {
+                ESP_UTILS_LOGE("Prompt asset unavailable: %s", path ? path : "unknown");
                 return false;
             }
-
-            FILE *file = fopen(path, "rb");
-            if (!file) {
-                ESP_UTILS_LOGE("Unable to open prompt: %s", path);
-                return false;
-            }
-            if (fseek(file, 0, SEEK_END) != 0) {
-                fclose(file);
-                return false;
-            }
-            long file_size = ftell(file);
-            if (file_size <= 0 || file_size > static_cast<long>(MAX_OGG_FILE_SIZE) ||
-                    fseek(file, 0, SEEK_SET) != 0) {
-                fclose(file);
-                ESP_UTILS_LOGE("Invalid prompt size: %s", path);
-                return false;
-            }
-
-            auto *ogg_data = static_cast<uint8_t *>(malloc(static_cast<size_t>(file_size)));
-            if (!ogg_data) {
-                fclose(file);
-                return false;
-            }
-            size_t bytes_read = fread(ogg_data, 1, static_cast<size_t>(file_size), file);
-            fclose(file);
-            if (bytes_read != static_cast<size_t>(file_size)) {
-                free(ogg_data);
-                return false;
-            }
-
             esp_opus_dec_reset(decoder);
             demuxer->Reset();
             bool decode_ok = true;
@@ -350,29 +440,29 @@ void XiaozhiActivationPrompt::run()
                 }
             );
             size_t processed = demuxer->Process(
-                                   ogg_data,
-                                   static_cast<size_t>(file_size)
+                                   asset.data,
+                                   asset.size
                                );
-            free(ogg_data);
             return decode_ok && decoded_packets > 0 &&
-                   processed == static_cast<size_t>(file_size) && shouldContinue();
+                   processed == asset.size && shouldContinue();
         };
 
-        char path[96] = {};
         if (play_success) {
-            snprintf(path, sizeof(path), "%s/success.ogg", PROMPT_DIRECTORY);
-            completed = play_file(path);
+            completed = play_file(_success_asset, "success.ogg");
         } else {
-            snprintf(path, sizeof(path), "%s/activation.ogg", PROMPT_DIRECTORY);
-            completed = play_file(path);
+            completed = play_file(_activation_asset, "activation.ogg");
+            size_t digit_index = 0;
             for (const char *digit = activation_code;
-                    completed && *digit && shouldContinue();
-                    ++digit) {
+                    completed && *digit && shouldContinue(); ++digit) {
                 if (*digit < '0' || *digit > '9') {
                     continue;
                 }
-                snprintf(path, sizeof(path), "%s/%c.ogg", PROMPT_DIRECTORY, *digit);
-                completed = play_file(path);
+                if (digit_index >= _digit_asset_count) {
+                    completed = false;
+                    break;
+                }
+                completed = play_file(_digit_assets[digit_index], "digit.ogg");
+                ++digit_index;
             }
         }
     }
@@ -391,6 +481,7 @@ cleanup:
     if (!releaseAudioSession()) {
         ESP_UTILS_LOGE("Activation prompt retained the audio session after cleanup failure");
     }
+    releasePromptAssets();
 
     bool playback_completed = completed && shouldContinue();
     _last_playback_completed.store(playback_completed);
@@ -414,7 +505,7 @@ cleanup:
         _task = nullptr;
     }
     _running.store(false);
-    vTaskDelete(nullptr);
+    vTaskDeleteWithCaps(nullptr);
 }
 
 void XiaozhiActivationPrompt::taskEntry(void *arg)
