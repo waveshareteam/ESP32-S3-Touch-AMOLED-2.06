@@ -10,6 +10,8 @@
 #include <cstring>
 #include <utility>
 
+#include "esp_heap_caps.h"
+#include "freertos/idf_additions.h"
 #include "esp_log.h"
 #include "esp_partition.h"
 #include "esp_vadn_models.h"
@@ -116,16 +118,37 @@ bool XiaozhiAudioProcessor::initialize()
             EVENT_TASK_EXITED
     );
 
-    BaseType_t created = xTaskCreate(
+    // Internal RAM is too fragmented for an 8 KB block once the WebSocket
+    // client is running, so keep the stack in PSRAM.
+    task_stack_in_psram_ = true;
+    BaseType_t created = xTaskCreateWithCaps(
         processingTaskEntry,
         "xiaozhi_afe",
         PROCESS_TASK_STACK_SIZE,
         this,
         PROCESS_TASK_PRIORITY,
-        &processing_task_
+        &processing_task_,
+        MALLOC_CAP_SPIRAM | MALLOC_CAP_8BIT
     );
     if (created != pdPASS) {
-        ESP_LOGE(TAG, "Failed to create AFE processing task");
+        task_stack_in_psram_ = false;
+        created = xTaskCreate(
+            processingTaskEntry,
+            "xiaozhi_afe",
+            PROCESS_TASK_STACK_SIZE,
+            this,
+            PROCESS_TASK_PRIORITY,
+            &processing_task_
+        );
+    }
+    if (created != pdPASS) {
+        ESP_LOGE(
+            TAG,
+            "Failed to create AFE processing task (PSRAM stack=%u, internal largest=%u, PSRAM largest=%u)",
+            static_cast<unsigned>(PROCESS_TASK_STACK_SIZE),
+            static_cast<unsigned>(heap_caps_get_largest_free_block(MALLOC_CAP_INTERNAL | MALLOC_CAP_8BIT)),
+            static_cast<unsigned>(heap_caps_get_largest_free_block(MALLOC_CAP_SPIRAM | MALLOC_CAP_8BIT))
+        );
         processing_task_ = nullptr;
         releaseResources();
         return false;
@@ -183,6 +206,10 @@ bool XiaozhiAudioProcessor::shutdown()
         // Yield once so it can return from xEventGroupSetBits before the event
         // group is released below.
         vTaskDelay(1);
+        if (task_stack_in_psram_) {
+            vTaskDeleteWithCaps(processing_task_);
+            task_stack_in_psram_ = false;
+        }
     }
 
     // A feed call that observed the old ready state must finish before the AFE
@@ -759,6 +786,10 @@ void XiaozhiAudioProcessor::processingTaskEntry(void *arg)
     processor->processingLoop();
     if (processor->event_group_) {
         xEventGroupSetBits(processor->event_group_, EVENT_TASK_EXITED);
+    }
+    if (processor->task_stack_in_psram_) {
+        // A WithCaps task is deleted by shutdown(), not by itself.
+        vTaskSuspend(nullptr);
     }
     vTaskDelete(nullptr);
 }

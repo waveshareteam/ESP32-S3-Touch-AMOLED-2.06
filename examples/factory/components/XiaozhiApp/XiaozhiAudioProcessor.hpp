@@ -89,6 +89,7 @@ private:
 
     EventGroupHandle_t event_group_ = nullptr;
     TaskHandle_t processing_task_ = nullptr;
+    bool task_stack_in_psram_ = false;
 
     srmodel_list_t *models_ = nullptr;
     const esp_afe_sr_iface_t *afe_iface_ = nullptr;
