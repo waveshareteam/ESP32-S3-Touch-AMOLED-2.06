@@ -14,6 +14,8 @@ Reads the AXP2101 power management unit over I2C with XPowersLib and logs power 
 ## How to Run
 
 ```bash
+python -m pip install --upgrade esp-bmgr-assist
+idf.py bmgr -b esp32_s3_touch_amoled_2_06
 idf.py set-target esp32s3 build flash monitor
 ```
 
