@@ -39,7 +39,7 @@ struct Snapshot {
  * Start real board-status monitoring.
  *
  * The caller retains ownership of status_bar, which must remain alive until
- * stop() is called. The AXP2101 is read through the BSP I2C bus and Wi-Fi
+ * stop() is called. The AXP2101 is read through the Board Manager I2C bus and Wi-Fi
  * state is sourced from native ESP-IDF Wi-Fi/IP events plus AP RSSI polling.
  */
 esp_err_t start(

@@ -6,7 +6,7 @@ file(GLOB_RECURSE PROJ_SRCS_CPP ${PROJ_SRC}/*.cpp)
 idf_component_register(
     SRCS  ${PROJ_SRCS_C} ${PROJ_SRCS_CPP}
     INCLUDE_DIRS ${PROJ_SRC}
-    REQUIRES brookesia_core esp32_s3_touch_amoled_2_06 driver esp-dsp bsp_extra
+    REQUIRES brookesia_core amoled_display driver esp-dsp bsp_extra
 )
 
 set_source_files_properties(

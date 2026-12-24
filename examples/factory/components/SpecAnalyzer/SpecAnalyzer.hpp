@@ -4,7 +4,7 @@
 
 #include "systems/phone/esp_brookesia_phone_app.hpp"
 #include "esp_dsp.h"
-#include "bsp/esp-bsp.h"
+#include "amoled_display.h"
 #include "bsp_board_extra.h"
 #include "freertos/FreeRTOS.h"
 #include "freertos/task.h"
@@ -57,8 +57,8 @@ namespace esp_brookesia::apps
         static constexpr uint16_t STRIPE_COUNT = 48;
         // Scale the analyzer to the target panel while keeping enough margin
         // for Brookesia's status and navigation bars.
-        static constexpr uint16_t CANVAS_WIDTH = BSP_LCD_H_RES * 70 / 100;
-        static constexpr uint16_t CANVAS_HEIGHT = (BSP_LCD_V_RES >= 720) ? 360 : (BSP_LCD_V_RES / 2);
+        static constexpr uint16_t CANVAS_WIDTH = AMOLED_WIDTH * 70 / 100;
+        static constexpr uint16_t CANVAS_HEIGHT = (AMOLED_HEIGHT >= 720) ? 360 : (AMOLED_HEIGHT / 2);
 
         lv_obj_t *_canvas;
         lv_obj_t *_mic_label;

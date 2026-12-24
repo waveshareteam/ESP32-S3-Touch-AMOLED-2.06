@@ -4,10 +4,14 @@
   "product_url": "https://www.waveshare.com/esp32-s3-touch-amoled-2.06.htm",
   "tier": 2,
   "target": "esp32s3",
+  "board_manager": { "board": "esp32_s3_touch_amoled_2_06" },
   "esp_idf": { "versions": ["v5.5.5", "v6.0.2"] },
   "arduino": {
     "core": "3.3.11",
     "fqbn": "esp32:esp32:esp32s3:USBMode=hwcdc,CDCOnBoot=cdc,PSRAM=opi,FlashSize=16M,PartitionScheme=app3M_fat9M_16MB"
   },
-  "factory_firmware": { "esp_idf": "v5.5.5" }
+  "factory_firmware": { "esp_idf": "v5.5.5" },
+  "overrides": {
+    "ci_routing": { "global_build_patterns": ["examples/common/**"] }
+  }
 }

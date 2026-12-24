@@ -9,7 +9,7 @@ idf_component_register(
     INCLUDE_DIRS ${PROJ_SRC}
     REQUIRES
         brookesia_core
-        esp32_s3_touch_amoled_2_06
+        amoled_display
         storage_service
         espressif__esp_new_jpeg
 )

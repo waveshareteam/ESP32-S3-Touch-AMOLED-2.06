@@ -11,7 +11,7 @@
 #include <atomic>
 #include <cinttypes>
 
-#include "bsp/esp-bsp.h"
+#include "amoled_display.h"
 #include "driver/i2c_master.h"
 #include "esp_brookesia.hpp"
 #include "esp_event.h"
@@ -45,7 +45,7 @@ constexpr char WIFI_NVS_ENABLED_KEY[] = "wifi_en";
 using StatusBar = esp_brookesia::systems::phone::StatusBar;
 
 // XPowersLib supports the ESP-IDF master driver through callbacks. Keep the
-// PMU on the BSP-owned bus so the touch controller, IMU, RTC, and PMU share
+// PMU on the Board Manager bus so the touch controller, IMU, RTC, and PMU share
 // the same I2C controller without creating a competing bus instance.
 i2c_master_dev_handle_t pmu_device = nullptr;
 std::atomic<esp_err_t> pmu_i2c_error = ESP_OK;
@@ -250,7 +250,7 @@ public:
 
         // No new event callback can queue work after this point. The monitor
         // task is deliberately allowed to finish any bounded I2C transaction;
-        // deleting it while the shared BSP bus is locked can corrupt the bus.
+        // deleting it while the shared bus is locked can corrupt the bus.
         unregisterEventHandlers();
 
         const TickType_t poll_delay = pdMS_TO_TICKS(10);
@@ -586,7 +586,7 @@ private:
             return ESP_OK;
         }
 
-        const i2c_master_bus_handle_t bus = bsp_i2c_get_handle();
+        const i2c_master_bus_handle_t bus = amoled_i2c_bus();
         if (bus == nullptr) {
             return ESP_ERR_INVALID_STATE;
         }

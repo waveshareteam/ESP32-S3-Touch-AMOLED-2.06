@@ -2,18 +2,13 @@
 
 [简体中文](README_ZH.md)
 
-`bsp_extra` is the firmware-local integration layer above the managed
-ESP32-S3-Touch-AMOLED-2.06 BSP. It provides the common ES8311/ES7210 codec
-session used by MusicPlayer, VideoPlayer, Recorder, SpecAnalyzer, and Xiaozhi,
-plus the file-player adapter required by MusicPlayer.
-
-Keep generally reusable board support in the Waveshare managed BSP. Keep code
-here only when it coordinates this Brookesia product's applications or lifecycle.
+`bsp_extra` coordinates audio sessions for MusicPlayer, VideoPlayer, Recorder,
+SpecAnalyzer, and Xiaozhi. It also adapts the file player for MusicPlayer.
 
 ## Audio topology
 
-The current managed BSP supplies one shared I2S controller and codec data
-interface:
+[media_io](../../../common/media_io/) sets up the ES8311 and ES7210 on one
+I2S controller. The codecs share the Board Manager I2C bus with the touchscreen.
 
 - ES8311 playback uses standard stereo I2S.
 - ES7210 capture uses four-slot TDM when voice/capture mode is selected.
@@ -22,8 +17,8 @@ interface:
   masks select ES7210 inputs for gain control. They are different namespaces
   and must not be interchanged.
 
-`bsp_extra_codec_init()` initializes the BSP-owned mixed standard-I2S TX and
-TDM RX path, obtains the BSP-owned speaker and microphone codec handles, and
+`bsp_extra_codec_init()` initializes the mixed standard-I2S TX and
+TDM RX path, obtains the speaker and microphone codec handles, and
 opens the default 16 kHz, 16-bit stereo playback format. The two format helpers
 then provide the supported operating modes:
 
@@ -39,19 +34,11 @@ count. The current codec API is synchronous, so the adapter's `timeout_ms`
 argument is accepted for callback compatibility but is not independently
 enforced here.
 
-## Current BSP pin mapping
+## Audio pins
 
-The values below come from the resolved managed BSP and are consumed through
-BSP macros; do not duplicate them as new literals in applications.
-
-| Signal | GPIO |
-| --- | ---: |
-| I2S MCLK | 42 |
-| I2S BCLK/SCLK | 9 |
-| I2S LRCK/WS | 45 |
-| ESP32-S3 data out to ES8311 | 8 |
-| ES7210 data in to ESP32-S3 | 10 |
-| Power-amplifier enable | 46 |
+The [I2S configuration](../../../common/media_io/media_io.c) and
+[amplifier enable pin](../../../common/media_io/include/media_io.h) follow
+the factory firmware. The board pack only defines display and touch devices.
 
 The PA enable is active high and is configured by the codec GPIO interface.
 `bsp_extra_codec_pa_is_enabled()` does not change the output state: it enables
@@ -106,8 +93,6 @@ this function succeeds.
 
 ## Validation
 
-Audio changes require the MusicPlayer, Recorder, SpecAnalyzer, VideoPlayer, and
-AIChats switching checks in
-[`../../HARDWARE_VALIDATION.md`](../../HARDWARE_VALIDATION.md). Confirm the PA
-log reports the expected state, both ES7210 microphone channels carry data, and
-rapid application exit does not leave an audio owner or SD file behind.
+Switch between MusicPlayer, Recorder, SpecAnalyzer, VideoPlayer and AIChats.
+Check the PA log and both ES7210 microphone channels. Exit each app quickly
+and check that it releases the audio session and closes its SD files.

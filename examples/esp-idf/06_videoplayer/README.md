@@ -18,6 +18,8 @@ Plays MJPEG AVI videos with sound from the microSD card in a loop.
 2. Build and flash:
 
    ```bash
+   python -m pip install --upgrade esp-bmgr-assist
+   idf.py bmgr -b esp32_s3_touch_amoled_2_06
    idf.py set-target esp32s3 build flash monitor
    ```
 

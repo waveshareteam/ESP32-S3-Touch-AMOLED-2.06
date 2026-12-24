@@ -6,7 +6,8 @@
 #include "MusicPlayer.hpp"
 
 #include "audio_player.h"
-#include "bsp/esp-bsp.h"
+#include "amoled_display.h"
+#include "media_io.h"
 #include "bsp_board_extra.h"
 #include "esp_brookesia.hpp"
 #include "esp_err.h"
@@ -27,7 +28,7 @@ namespace {
 const char *TAG = "MusicPlayer";
 constexpr char SD_MUSIC_DIR[] = STORAGE_SERVICE_MOUNT_POINT "/music";
 constexpr char SD_MUSIC_DIR_COMPAT[] = STORAGE_SERVICE_MOUNT_POINT "/Music";
-constexpr char SPIFFS_MUSIC_DIR[] = BSP_SPIFFS_MOUNT_POINT "/music";
+constexpr char SPIFFS_MUSIC_DIR[] = MEDIA_SPIFFS_MOUNT_POINT "/music";
 
 size_t scan_music_directory(const char *path, const char *source,
                             file_iterator_instance_t **iterator)

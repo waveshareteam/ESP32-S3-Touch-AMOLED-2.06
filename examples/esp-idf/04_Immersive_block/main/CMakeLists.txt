@@ -4,7 +4,7 @@ file(GLOB_RECURSE LV_DEMOS_SOURCES ${LV_DEMO_DIR}/*.c)
 idf_component_register(
     SRCS main.c ${LV_DEMOS_SOURCES}
     INCLUDE_DIRS . ${LV_DEMO_DIR}
-    PRIV_REQUIRES driver nvs_flash esp_driver_i2s esp_driver_gpio
+    PRIV_REQUIRES gen_bmgr_codes amoled_display driver nvs_flash esp_driver_i2s esp_driver_gpio
 )
 
 target_compile_options(${COMPONENT_LIB} PRIVATE -Wno-error=cpp)

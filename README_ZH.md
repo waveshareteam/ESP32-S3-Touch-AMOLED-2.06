@@ -84,6 +84,10 @@ ESP32-S3-Touch-AMOLED-2.06 是一块手表形态的开发板，在 ESP32-S3 上�
 | ESP-IDF | `v6.0.2` | 6 |
 | Arduino-ESP32 | `3.3.11` | 8 |
 
+ESP-IDF 示例和[出厂工程](examples/factory/README_ZH.md)使用 ESP Board Manager，板型为 `waveshare/waveshare_boards` 0.3.9 中的 `esp32_s3_touch_amoled_2_06`。请保留 [examples/common](examples/common/) 的相对位置，并按各工程的说明选板。图形工程使用 LVGL 9.5.0。
+
+Arduino 草图通过[原生引脚映射](examples/arduino/libraries/board_config/pin_config.h)使用 Arduino_GFX 和 Wire，无需运行 ESP-IDF 选板命令。
+
 ## 📚 资料
 
 - [原理图](hardware/schematic/)

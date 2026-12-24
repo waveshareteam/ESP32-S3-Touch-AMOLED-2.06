@@ -9,7 +9,7 @@
 #include <ctime>
 #include <memory>
 
-#include "bsp/esp-bsp.h"
+#include "amoled_display.h"
 #include "esp_brookesia.hpp"
 #include "esp_err.h"
 #include "esp_lib_utils.h"
@@ -68,7 +68,7 @@ Rtc::Rtc()
 
 bool Rtc::init()
 {
-    const i2c_master_bus_handle_t bus = bsp_i2c_get_handle();
+    const i2c_master_bus_handle_t bus = amoled_i2c_bus();
     ESP_UTILS_CHECK_NULL_RETURN(bus, false, "Get shared board I2C bus failed");
 
     const esp_err_t result = pcf85063a_init(&_rtc, bus, PCF85063A_ADDRESS);

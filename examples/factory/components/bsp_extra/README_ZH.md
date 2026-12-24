@@ -2,16 +2,13 @@
 
 [English](README.md)
 
-`bsp_extra` 是位于 ESP32-S3-Touch-AMOLED-2.06 BSP 之上的固件本地适配层。
-它为 MusicPlayer、VideoPlayer、Recorder、SpecAnalyzer 和 Xiaozhi 提供共同使用的
-ES8311/ES7210 编解码器会话，并提供 MusicPlayer 所需的文件播放器适配接口。
-
-可供多个产品复用的开发板支持应在 Waveshare 托管 BSP 中维护。只有负责协调本
-Brookesia 产品应用或生命周期的代码才应保留在这里。
+`bsp_extra` 为 MusicPlayer、VideoPlayer、Recorder、SpecAnalyzer 和 Xiaozhi
+协调音频会话，并为 MusicPlayer 提供文件播放器适配接口。
 
 ## 音频拓扑
 
-当前托管 BSP 提供一套共享的 I2S 控制器和编解码器数据接口：
+[media_io](../../../common/media_io/) 通过同一个 I2S 控制器连接 ES8311 和 ES7210。
+两颗编解码器与触摸控制器共用 ESP Board Manager 管理的 I2C 总线。
 
 - ES8311 播放使用标准立体声 I2S。
 - 选择语音/采集模式时，ES7210 使用四时隙 TDM 进行采集。
@@ -19,8 +16,8 @@ Brookesia 产品应用或生命周期的代码才应保留在这里。
 - TDM 时隙掩码用于选择读取操作返回的串行时隙；物理麦克风掩码用于选择执行
   增益控制的 ES7210 输入。两者属于不同的命名空间，不能混用。
 
-`bsp_extra_codec_init()` 初始化由 BSP 管理的标准 I2S TX 与 TDM RX 混合通路，
-取得由 BSP 管理的扬声器和麦克风编解码器句柄，并打开默认的 16 kHz、16 位、
+`bsp_extra_codec_init()` 初始化标准 I2S TX 与 TDM RX 混合通路，
+取得扬声器和麦克风编解码器句柄，并打开默认的 16 kHz、16 位、
 立体声播放格式。随后可通过两个格式接口选择工作模式：
 
 - `bsp_extra_codec_set_fs()` 先关闭当前编解码器流，再按指定采样率、位宽和
@@ -32,19 +29,10 @@ Brookesia 产品应用或生命周期的代码才应保留在这里。
 时，会报告完整的请求字节数。当前编解码器 API 为同步接口，因此适配函数虽然为了
 回调兼容而接收 `timeout_ms`，但不会在本层另外执行超时控制。
 
-## 当前 BSP 引脚映射
+## 音频引脚
 
-下表数据来自当前解析的托管 BSP，`bsp_extra` 通过 BSP 宏使用这些值；应用中不要
-再次把它们写成独立的数字常量。
-
-| 信号 | GPIO |
-| --- | ---: |
-| I2S MCLK | 42 |
-| I2S BCLK/SCLK | 9 |
-| I2S LRCK/WS | 45 |
-| ESP32-S3 输出到 ES8311 的数据 | 8 |
-| ES7210 输入到 ESP32-S3 的数据 | 10 |
-| 功率放大器使能 | 46 |
+[I2S 配置](../../../common/media_io/media_io.c)和[功放使能引脚](../../../common/media_io/include/media_io.h)
+沿用出厂工程的设置。板包为此型号定义了显示和触摸设备。
 
 PA 使能为高电平有效，并由编解码器 GPIO 接口配置。
 `bsp_extra_codec_pa_is_enabled()` 不会改变输出状态；它仅启用 GPIO 输入缓冲并读取
@@ -93,8 +81,5 @@ ES8311、ES7210、I2S 控制器、时钟和 PA 共同组成一套共享会话。
 
 ## 验证
 
-修改音频代码后，必须执行
-[`../../HARDWARE_VALIDATION_ZH.md`](../../HARDWARE_VALIDATION_ZH.md) 中
-MusicPlayer、Recorder、SpecAnalyzer、VideoPlayer 和 AIChats 之间的切换测试。
-确认 PA 日志反映预期状态、ES7210 的两个麦克风通道均有数据，而且快速退出应用
-不会遗留音频所有者或 SD 文件。
+在 MusicPlayer、Recorder、SpecAnalyzer、VideoPlayer 和 AIChats 之间切换，
+检查 PA 日志和 ES7210 的两个麦克风通道。快速退出各应用后，确认应用已释放音频会话并关闭 SD 文件。

@@ -13,6 +13,8 @@ Runs the ESP-Brookesia phone-style UI with the bundled SquareLine demo app.
 ## How to Run
 
 ```bash
+python -m pip install --upgrade esp-bmgr-assist
+idf.py bmgr -b esp32_s3_touch_amoled_2_06
 idf.py set-target esp32s3 build flash monitor
 ```
 

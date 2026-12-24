@@ -3,7 +3,7 @@ idf_component_register(
     INCLUDE_DIRS "include"
     REQUIRES
         brookesia_core
-        waveshare__esp32_s3_touch_amoled_2_06
+        amoled_display
         esp_driver_i2c
         esp_event
         esp_netif

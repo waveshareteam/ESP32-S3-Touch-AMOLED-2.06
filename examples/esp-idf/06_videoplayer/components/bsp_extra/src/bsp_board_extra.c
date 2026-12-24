@@ -18,7 +18,7 @@
 #include "driver/gpio.h"
 #include "driver/ledc.h"
 
-#include "bsp/esp-bsp.h"
+#include "media_io.h"
 #include "bsp_board_extra.h"
 
 static const char *TAG = "bsp_extra_board";
@@ -153,10 +153,10 @@ esp_err_t bsp_extra_codec_init()
         return ESP_OK;
     }
 
-    play_dev_handle = bsp_audio_codec_speaker_init();
+    play_dev_handle = media_audio_codec_speaker_init();
     assert((play_dev_handle) && "play_dev_handle not initialized");
 
-    record_dev_handle = bsp_audio_codec_microphone_init();
+    record_dev_handle = media_audio_codec_microphone_init();
     assert((record_dev_handle) && "record_dev_handle not initialized");
 
     bsp_extra_codec_set_fs(CODEC_DEFAULT_SAMPLE_RATE, CODEC_DEFAULT_BIT_WIDTH, CODEC_DEFAULT_CHANNEL);

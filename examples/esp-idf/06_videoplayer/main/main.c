@@ -7,8 +7,8 @@
 #include "esp_memory_utils.h"
 
 #include "lvgl.h"
-#include "bsp/esp-bsp.h"
-#include "bsp/display.h"
+#include "amoled_display.h"
+#include "media_io.h"
 #include "bsp_board_extra.h"
 #include "lv_demos.h"
 #include "esp_jpeg_dec.h"
@@ -135,7 +135,7 @@ static void init_canvas(void)
             }
         }
 
-        canvas = lv_canvas_create(lv_scr_act());
+        canvas = lv_canvas_create(lv_screen_active());
         lv_canvas_set_buffer(canvas, canvas_buf[0], DISP_WIDTH, DISP_HEIGHT, LV_COLOR_FORMAT_RGB565);
         lv_obj_center(canvas);
     }
@@ -210,7 +210,7 @@ static void video_cb(frame_data_t *data, void *arg)
         return;
     }
 
-    bsp_display_lock(0);
+    lvgl_port_lock(0);
     if (canvas == NULL) {
         init_canvas();
     }
@@ -219,7 +219,7 @@ static void video_cb(frame_data_t *data, void *arg)
     current_buf_idx = next_buf_idx;
     lv_obj_invalidate(canvas);
 
-    bsp_display_unlock();
+    lvgl_port_unlock();
 }
 
 static void audio_cb(frame_data_t *data, void *arg)
@@ -278,9 +278,9 @@ static void avi_play_task(void *arg)
 #endif
     };
 
-    bsp_display_lock(0);
+    lvgl_port_lock(0);
     init_canvas();
-    bsp_display_unlock();
+    lvgl_port_unlock();
 
     ESP_ERROR_CHECK(avi_player_init(cfg, &handle));
 
@@ -326,7 +326,7 @@ static void avi_play_task(void *arg)
     avi_player_deinit(handle);
     deinit_jpeg_decoder();
 
-    bsp_display_lock(0);
+    lvgl_port_lock(0);
     for (int i = 0; i < 2; i++) {
         if (canvas_buf[i]) {
             jpeg_free_align(canvas_buf[i]);
@@ -334,10 +334,10 @@ static void avi_play_task(void *arg)
         }
     }
     if (canvas) {
-        lv_obj_del(canvas);
+        lv_obj_delete(canvas);
         canvas = NULL;
     }
-    bsp_display_unlock();
+    lvgl_port_unlock();
 
     if (avi_file_list) {
         for (int i = 0; i < avi_file_count; i++) {
@@ -355,30 +355,30 @@ void app_main(void)
 {
     ESP_ERROR_CHECK(bsp_extra_codec_init());
     bsp_extra_codec_volume_set(80, NULL);
-    bsp_display_cfg_t cfg = {
-        .lvgl_port_cfg = LVGL_PORT_INIT_CONFIG(),
-    };
+    const lvgl_port_cfg_t cfg = LVGL_PORT_INIT_CONFIG();
 
-    bsp_display_start_with_config(&cfg);
-    bsp_display_backlight_on();
+    if (!amoled_start(&cfg, false)) {
+        return;
+    }
+    amoled_set_brightness(100);
 
-    bsp_display_lock(0);
-    lv_obj_t *status_label = lv_label_create(lv_scr_act());
+    lvgl_port_lock(0);
+    lv_obj_t *status_label = lv_label_create(lv_screen_active());
     lv_label_set_long_mode(status_label, LV_LABEL_LONG_WRAP);
     lv_obj_set_width(status_label, DISP_WIDTH - 20);
     lv_obj_set_style_text_align(status_label, LV_TEXT_ALIGN_CENTER, 0);
     lv_obj_align(status_label, LV_ALIGN_CENTER, 0, 0);
     lv_obj_set_style_text_font(status_label, &lv_font_montserrat_20, 0);
-    bsp_display_unlock();
+    lvgl_port_unlock();
 
     int retry_count = 0;
     esp_err_t mount_err = ESP_FAIL;
     while (1) {
-        bsp_display_lock(0);
+        lvgl_port_lock(0);
         lv_label_set_text_fmt(status_label, "Mounting SD card...\nAttempt: %d", retry_count + 1);
-        bsp_display_unlock();
+        lvgl_port_unlock();
         
-        mount_err = bsp_sdcard_mount();
+        mount_err = media_sdcard_mount();
         if (mount_err == ESP_OK) {
             break;
         }
@@ -389,10 +389,10 @@ void app_main(void)
     }
     
     if (mount_err != ESP_OK) {
-        bsp_display_lock(0);
+        lvgl_port_lock(0);
         lv_label_set_text(status_label, "SD card error\nCheck and restart");
         lv_obj_set_style_text_color(status_label, lv_color_hex(0xFF0000), 0);
-        bsp_display_unlock();
+        lvgl_port_unlock();
         
         while (1) {
             vTaskDelay(pdMS_TO_TICKS(1000));
@@ -401,19 +401,19 @@ void app_main(void)
 
     esp_err_t list_err = get_avi_file_list("/sdcard/avi");
     if (list_err != ESP_OK || avi_file_count == 0) {
-        bsp_display_lock(0);
+        lvgl_port_lock(0);
         lv_label_set_text(status_label, "No AVI files found\nin /sdcard/avi");
         lv_obj_set_style_text_color(status_label, lv_color_hex(0xFF0000), 0);
-        bsp_display_unlock();
+        lvgl_port_unlock();
         
         while (1) {
             vTaskDelay(pdMS_TO_TICKS(1000));
         }
     }
 
-    bsp_display_lock(0);
-    lv_obj_del(status_label);
-    bsp_display_unlock();
+    lvgl_port_lock(0);
+    lv_obj_delete(status_label);
+    lvgl_port_unlock();
 
     ESP_LOGI(TAG, "SD card mounted successfully, found %d AVI files", avi_file_count);
 

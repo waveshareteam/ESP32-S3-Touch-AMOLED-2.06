@@ -12,7 +12,7 @@
 #include "freertos/FreeRTOS.h"
 #include "freertos/semphr.h"
 #include "freertos/task.h"
-#include "bsp/esp-bsp.h"
+#include "amoled_display.h"
 #include "lvgl.h"
 #include "storage_service.h"
 #include "storage_service_ui.hpp"
@@ -48,8 +48,8 @@ private:
     // Decode for the target display. esp_new_jpeg still performs the
     // downscale in the worker, so the LVGL thread only needs to present one
     // RGB565 frame instead of scaling a small 320 x 250 thumbnail.
-    static constexpr uint16_t DECODE_TARGET_WIDTH = BSP_LCD_H_RES;
-    static constexpr uint16_t DECODE_TARGET_HEIGHT = BSP_LCD_V_RES;
+    static constexpr uint16_t DECODE_TARGET_WIDTH = AMOLED_WIDTH;
+    static constexpr uint16_t DECODE_TARGET_HEIGHT = AMOLED_HEIGHT;
     static constexpr uint32_t UI_REFRESH_PERIOD_MS = 50;
     static constexpr uint32_t SLIDESHOW_PERIOD_MS = 4000;
     static constexpr uint32_t CAPTION_VISIBLE_MS = 1800;

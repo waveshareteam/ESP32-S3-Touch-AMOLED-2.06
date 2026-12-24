@@ -7,6 +7,9 @@ add_compile_options(
     "-fmacro-prefix-map=${REPOSITORY_ROOT}=."
 )
 
+include("${CMAKE_CURRENT_LIST_DIR}/../common/board.cmake")
+list(APPEND EXTRA_COMPONENT_DIRS "${CMAKE_CURRENT_LIST_DIR}/../common/amoled_display")
+list(APPEND EXTRA_COMPONENT_DIRS "${CMAKE_CURRENT_LIST_DIR}/../common/media_io")
 include($ENV{IDF_PATH}/tools/cmake/project.cmake)
 project(esp32-s3-touch-amoled-2-06-brookesia)
 

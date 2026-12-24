@@ -10,5 +10,7 @@ CI 使用 `.github/product.json` 中指定的 ESP-IDF 版本构建它。实测�
 用同一 ESP-IDF 版本在本地构建，在仓库根目录运行：
 
 ```bash
+python -m pip install --upgrade esp-bmgr-assist
+idf.py -C examples/factory bmgr -b esp32_s3_touch_amoled_2_06
 idf.py -C examples/factory set-target esp32s3 build
 ```

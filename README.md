@@ -86,6 +86,10 @@ Libraries used by the sketches are bundled in [`examples/arduino/libraries`](exa
 | ESP-IDF | `v6.0.2` | 6 |
 | Arduino-ESP32 | `3.3.11` | 8 |
 
+ESP-IDF examples and the [factory project](examples/factory/) use ESP Board Manager with `esp32_s3_touch_amoled_2_06` from `waveshare/waveshare_boards` 0.3.9. Keep [examples/common](examples/common/) alongside the projects and follow the board selection steps in each README. The graphical projects use LVGL 9.5.0.
+
+Arduino sketches use the [native pin mapping](examples/arduino/libraries/board_config/pin_config.h) with Arduino_GFX and Wire. They do not require the ESP-IDF board selection step.
+
 ## 📚 Resources
 
 - [Schematic](hardware/schematic/)

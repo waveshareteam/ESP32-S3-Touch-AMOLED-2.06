@@ -11,7 +11,8 @@
 #include <stdlib.h>
 #include <string.h>
 
-#include "bsp/esp-bsp.h"
+#include "amoled_display.h"
+#include "media_io.h"
 #include "bsp_board_extra.h"
 #include "decoder/impl/esp_opus_dec.h"
 #include "third_party/xiaozhi_esp32/ogg_demuxer.h"
@@ -32,7 +33,7 @@ constexpr size_t PCM_MONO_BUFFER_SIZE =
     SAMPLE_RATE * FRAME_DURATION_MS / 1000 * sizeof(int16_t);
 constexpr size_t PCM_STEREO_BUFFER_SIZE = PCM_MONO_BUFFER_SIZE * 2;
 constexpr size_t MAX_OGG_FILE_SIZE = 64 * 1024;
-constexpr char PROMPT_DIRECTORY[] = BSP_SPIFFS_MOUNT_POINT "/xiaozhi";
+constexpr char PROMPT_DIRECTORY[] = MEDIA_SPIFFS_MOUNT_POINT "/xiaozhi";
 
 } // namespace
 
