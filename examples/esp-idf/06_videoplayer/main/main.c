@@ -135,7 +135,7 @@ static void init_canvas(void)
             }
         }
 
-        canvas = lv_canvas_create(lv_scr_act());
+        canvas = lv_canvas_create(lv_screen_active());
         lv_canvas_set_buffer(canvas, canvas_buf[0], DISP_WIDTH, DISP_HEIGHT, LV_COLOR_FORMAT_RGB565);
         lv_obj_center(canvas);
     }
@@ -334,7 +334,7 @@ static void avi_play_task(void *arg)
         }
     }
     if (canvas) {
-        lv_obj_del(canvas);
+        lv_obj_delete(canvas);
         canvas = NULL;
     }
     bsp_display_unlock();
@@ -363,7 +363,7 @@ void app_main(void)
     bsp_display_backlight_on();
 
     bsp_display_lock(0);
-    lv_obj_t *status_label = lv_label_create(lv_scr_act());
+    lv_obj_t *status_label = lv_label_create(lv_screen_active());
     lv_label_set_long_mode(status_label, LV_LABEL_LONG_WRAP);
     lv_obj_set_width(status_label, DISP_WIDTH - 20);
     lv_obj_set_style_text_align(status_label, LV_TEXT_ALIGN_CENTER, 0);
@@ -412,7 +412,7 @@ void app_main(void)
     }
 
     bsp_display_lock(0);
-    lv_obj_del(status_label);
+    lv_obj_delete(status_label);
     bsp_display_unlock();
 
     ESP_LOGI(TAG, "SD card mounted successfully, found %d AVI files", avi_file_count);

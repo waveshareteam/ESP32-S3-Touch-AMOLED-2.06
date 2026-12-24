@@ -579,7 +579,6 @@ esp_err_t bsp_display_backlight_on(void)
     ESP_LOGI(TAG, "Backlight on");
     return bsp_display_brightness_set(100);
 }
-#if LVGL_VERSION_MAJOR >= 9
 static void rounder_event_cb(lv_event_t *e)
 {
     lv_area_t *area = (lv_area_t *)lv_event_get_param(e);
@@ -596,23 +595,6 @@ static void rounder_event_cb(lv_event_t *e)
     area->x2 = ((x2 >> 1) << 1) + 1;
     area->y2 = ((y2 >> 1) << 1) + 1;
 }
-#else
-static void bsp_lvgl_rounder_cb(lv_disp_drv_t *disp_drv, lv_area_t *area)
-{
-    uint16_t x1 = area->x1;
-    uint16_t x2 = area->x2;
-
-    uint16_t y1 = area->y1;
-    uint16_t y2 = area->y2;
-
-    // round the start of coordinate down to the nearest 2M number
-    area->x1 = (x1 >> 1) << 1;
-    area->y1 = (y1 >> 1) << 1;
-    // round the end of coordinate up to the nearest 2N+1 number
-    area->x2 = ((x2 >> 1) << 1) + 1;
-    area->y2 = ((y2 >> 1) << 1) + 1;
-}
-#endif
 esp_err_t bsp_display_new(const bsp_display_config_t *config, esp_lcd_panel_handle_t *ret_panel, esp_lcd_panel_io_handle_t *ret_io)
 {
     esp_err_t ret = ESP_OK;
@@ -707,9 +689,7 @@ static lv_display_t *bsp_display_lcd_init(const bsp_display_cfg_t *cfg)
         .monochrome = false,
         .hres = BSP_LCD_H_RES,
         .vres = BSP_LCD_V_RES,
-#if LVGL_VERSION_MAJOR >= 9
         .color_format = LV_COLOR_FORMAT_RGB565,
-#endif
 
         .rotation = {
             .swap_xy = false,
@@ -720,9 +700,7 @@ static lv_display_t *bsp_display_lcd_init(const bsp_display_cfg_t *cfg)
             .sw_rotate = true,
             .buff_dma = cfg->flags.buff_dma,
             .buff_spiram = cfg->flags.buff_spiram,
-#if LVGL_VERSION_MAJOR >= 9
             .swap_bytes = true,
-#endif
         }};
 
     // SH8601 uses QSPI: LVGL must wait for on_color_trans_done before
@@ -734,14 +712,7 @@ static lv_display_t *bsp_display_lcd_init(const bsp_display_cfg_t *cfg)
         return NULL;
     }
 
-#if LVGL_VERSION_MAJOR >= 9
     lv_display_add_event_cb(disp, rounder_event_cb, LV_EVENT_INVALIDATE_AREA, NULL);
-#else
-    lv_disp_t *disp_v8 = (lv_disp_t *)disp;
-    if (disp_v8 && disp_v8->driver) {
-        disp_v8->driver->rounder_cb = bsp_lvgl_rounder_cb;
-    }
-#endif
 
     return disp;
 }

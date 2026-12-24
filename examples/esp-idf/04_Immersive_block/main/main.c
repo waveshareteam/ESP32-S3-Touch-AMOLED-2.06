@@ -146,7 +146,7 @@ void generate_random_shapes() {
             shapes[shape_count] = new_shape;
             shape_count++;
         } else {
-            lv_obj_del(new_shape.obj);
+            lv_obj_delete(new_shape.obj);
         }
     }
 }
@@ -311,8 +311,8 @@ static void shapes_update_task(void *arg) {
     qmi8658_data_t data;
     
     while (display_width == 0 || display_height == 0) {
-        display_width = lv_disp_get_hor_res(NULL);
-        display_height = lv_disp_get_ver_res(NULL);
+        display_width = lv_display_get_horizontal_resolution(NULL);
+        display_height = lv_display_get_vertical_resolution(NULL);
         vTaskDelay(pdMS_TO_TICKS(100));
     }
     
@@ -408,8 +408,8 @@ void app_main(void) {
     lv_display_t *disp = bsp_display_start();
     if (disp) {
         bsp_display_backlight_on();
-        display_width = lv_disp_get_hor_res(disp);
-        display_height = lv_disp_get_ver_res(disp);
+        display_width = lv_display_get_horizontal_resolution(disp);
+        display_height = lv_display_get_vertical_resolution(disp);
     }
 
     bsp_display_lock(pdMS_TO_TICKS(200));
