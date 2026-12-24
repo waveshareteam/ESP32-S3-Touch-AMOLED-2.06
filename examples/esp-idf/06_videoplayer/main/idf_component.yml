@@ -7,3 +7,4 @@ dependencies:
     public: true
   espressif/avi_player: =*
   espressif/esp_new_jpeg: =*
+  waveshare/waveshare_boards: "0.3.9"

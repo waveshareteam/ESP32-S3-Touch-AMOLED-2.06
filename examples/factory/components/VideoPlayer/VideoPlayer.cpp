@@ -14,7 +14,7 @@
 #include <strings.h>
 #include <sys/stat.h>
 
-#include "bsp/display.h"
+#include "amoled_display.h"
 #include "bsp_board_extra.h"
 #include "esp_check.h"
 #include "esp_heap_caps.h"
@@ -596,8 +596,8 @@ void VideoPlayer::deinitJpeg()
 
 esp_err_t VideoPlayer::ensureFrameBuffers(uint16_t width, uint16_t height, size_t bytes)
 {
-    if (width == 0 || height == 0 || width > BSP_LCD_H_RES || height > BSP_LCD_V_RES ||
-            bytes == 0 || bytes > BSP_LCD_H_RES * BSP_LCD_V_RES * sizeof(uint16_t)) {
+    if (width == 0 || height == 0 || width > AMOLED_WIDTH || height > AMOLED_HEIGHT ||
+            bytes == 0 || bytes > AMOLED_WIDTH * AMOLED_HEIGHT * sizeof(uint16_t)) {
         return ESP_ERR_INVALID_SIZE;
     }
     if (_frame_buffers[0]) {

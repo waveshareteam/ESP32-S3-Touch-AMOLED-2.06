@@ -11,7 +11,7 @@
 #include <cstdint>
 #include <memory>
 
-#include "bsp/esp-bsp.h"
+#include "amoled_display.h"
 #include "esp_brookesia.hpp"
 #include "esp_err.h"
 #include "esp_lib_utils.h"
@@ -53,7 +53,7 @@ bool Gravitysphere::init()
 {
     ESP_UTILS_LOGI("Initializing the QMI8658 motion sensor");
 
-    const i2c_master_bus_handle_t bus = bsp_i2c_get_handle();
+    const i2c_master_bus_handle_t bus = amoled_i2c_bus();
     ESP_UTILS_CHECK_NULL_RETURN(bus, false, "Get board I2C bus failed");
 
     esp_err_t result = qmi8658_init(&_imu, bus, QMI8658_ADDRESS_HIGH);

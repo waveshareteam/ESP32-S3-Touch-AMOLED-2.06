@@ -6,10 +6,6 @@ dependencies:
   idf:
     version: '>=5.3.2'
 
-  waveshare/esp32_s3_touch_amoled_2_06:
-    # v2 is the current board BSP line; review a future major with both IDF lines and hardware.
-    version: "^2.0.0"
-
   chmorgan/esp-audio-player:
     version: "1.1.*"
     public: true
@@ -18,5 +14,5 @@ dependencies:
     version: "1.0.0"
     public: true
 
-description: Board Support Package for ESP32-S3-Touch-AMOLED-2.06
+description: Audio session and file playback helpers
 version: 0.0.2

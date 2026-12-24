@@ -8,8 +8,7 @@
 #include "esp_log.h"
 #include "esp_err.h"
 #include "lvgl.h"
-#include "bsp/esp-bsp.h"
-#include "bsp/display.h"
+#include "amoled_display.h"
 #include "driver/gpio.h"
 
 #ifdef M_PI
@@ -339,7 +338,7 @@ static void shapes_update_task(void *arg) {
                 int move_x = -(int)(data.accelY * ACCEL_SCALE_FACTOR);
                 int move_y = (int)(data.accelX * ACCEL_SCALE_FACTOR);
                 
-                bsp_display_lock(pdMS_TO_TICKS(100));
+                lvgl_port_lock(pdMS_TO_TICKS(100));
                 
                 for (int i = 0; i < shape_count; i++) {
                     int new_x = shapes[i].x_pos + move_x;
@@ -370,7 +369,7 @@ static void shapes_update_task(void *arg) {
                                   shapes[i].y_pos - shapes[i].radius);
                 }
                 
-                bsp_display_unlock();
+                lvgl_port_unlock();
             }
         }
         vTaskDelay(pdMS_TO_TICKS(TASK_DELAY_MS));
@@ -405,20 +404,21 @@ void app_main(void) {
     }
     ESP_ERROR_CHECK(ret);
 
-    lv_display_t *disp = bsp_display_start();
-    if (disp) {
-        bsp_display_backlight_on();
-        display_width = lv_display_get_horizontal_resolution(disp);
-        display_height = lv_display_get_vertical_resolution(disp);
+    lv_display_t *disp = amoled_start(NULL, false);
+    if (!disp) {
+        return;
     }
+    amoled_set_brightness(100);
+    display_width = lv_display_get_horizontal_resolution(disp);
+    display_height = lv_display_get_vertical_resolution(disp);
 
-    bsp_display_lock(pdMS_TO_TICKS(200));
+    lvgl_port_lock(pdMS_TO_TICKS(200));
     lv_obj_t *calib_label = lv_label_create(lv_screen_active());
     lv_label_set_text(calib_label, "Press BOOT to recalibrate");
     lv_obj_align(calib_label, LV_ALIGN_BOTTOM_MID, 0, -10);
-    bsp_display_unlock();
+    lvgl_port_unlock();
 
-    bus_handle = bsp_i2c_get_handle();
+    bus_handle = amoled_i2c_bus();
     qmi8658_dev_t *dev = malloc(sizeof(qmi8658_dev_t));
     ESP_ERROR_CHECK(qmi8658_init(dev, bus_handle, QMI8658_ADDRESS_HIGH));
 

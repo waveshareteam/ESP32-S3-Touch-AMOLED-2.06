@@ -10,7 +10,8 @@
 #include <new>
 #include <vector>
 
-#include "bsp/esp-bsp.h"
+#include "amoled_display.h"
+#include "media_io.h"
 #include "esp_brookesia.hpp"
 #include "esp_err.h"
 #include "esp_log.h"
@@ -84,7 +85,7 @@ bool show_startup_screen(lv_display_t *display)
         return false;
     }
     lv_obj_remove_style_all(startup_panel);
-    lv_obj_set_size(startup_panel, BSP_LCD_H_RES, BSP_LCD_V_RES);
+    lv_obj_set_size(startup_panel, AMOLED_WIDTH, AMOLED_HEIGHT);
     lv_obj_set_pos(startup_panel, 0, 0);
     lv_obj_set_style_bg_color(startup_panel, lv_color_hex(0x1A1A1A), LV_PART_MAIN);
     lv_obj_set_style_bg_opa(startup_panel, LV_OPA_COVER, LV_PART_MAIN);
@@ -98,7 +99,7 @@ bool show_startup_screen(lv_display_t *display)
             lv_obj_set_style_text_font(label, font, LV_PART_MAIN);
             lv_obj_set_style_text_color(label, lv_color_hex(color), LV_PART_MAIN);
             lv_obj_set_style_text_align(label, LV_TEXT_ALIGN_CENTER, LV_PART_MAIN);
-            lv_obj_set_width(label, BSP_LCD_H_RES - 80);
+            lv_obj_set_width(label, AMOLED_WIDTH - 80);
             lv_label_set_long_mode(label, LV_LABEL_LONG_DOT);
             lv_obj_align(label, LV_ALIGN_CENTER, 0, y);
         }
@@ -123,7 +124,7 @@ bool show_startup_screen(lv_display_t *display)
     if (title == nullptr || startup_progress_bar == nullptr) {
         return false;
     }
-    lv_obj_set_size(startup_progress_bar, BSP_LCD_H_RES - 130, 8);
+    lv_obj_set_size(startup_progress_bar, AMOLED_WIDTH - 130, 8);
     lv_obj_align(startup_progress_bar, LV_ALIGN_CENTER, 0, 76);
     lv_bar_set_range(startup_progress_bar, 0, 100);
     lv_obj_set_style_bg_color(startup_progress_bar, lv_color_hex(0x333C4A), LV_PART_MAIN);
@@ -137,7 +138,7 @@ bool show_startup_screen(lv_display_t *display)
     }
     update_startup_screen("Starting up...", 5);
     // The QSPI command waits for the first loading frame's pixel transfer to finish.
-    return bsp_display_backlight_on() == ESP_OK;
+    return amoled_set_brightness(100) == ESP_OK;
 }
 
 void hide_startup_screen(Phone *phone)
@@ -224,18 +225,8 @@ extern "C" void app_main(void)
 {
     ESP_UTILS_LOGI("Starting ESP32-S3-Touch-AMOLED-2.06 default firmware");
 
-    bsp_display_cfg_t display_config = {
-        .lvgl_port_cfg = LVGL_PORT_INIT_CONFIG(),
-        // A 20-line RGB565 DMA buffer needs only 16,400 bytes of SRAM.
-        // Normal UI allocations continue to prefer PSRAM via sdkconfig.
-        .buffer_size = BSP_LCD_DRAW_BUFF_SIZE,
-        .double_buffer = BSP_LCD_DRAW_BUFF_DOUBLE,
-        .flags = {
-            .buff_dma = true,
-            .buff_spiram = false,
-        },
-    };
-    lv_display_t *display = bsp_display_start_with_config(&display_config);
+    const lvgl_port_cfg_t display_config = LVGL_PORT_INIT_CONFIG();
+    lv_display_t *display = amoled_start(&display_config, true);
     ESP_UTILS_CHECK_NULL_EXIT(display, "Start display failed");
 
     LvLock::registerCallbacks([](int timeout_ms) {
@@ -246,9 +237,9 @@ extern "C" void app_main(void)
         } else if (timeout_ms == 0) {
             timeout_ms = 1;
         }
-        return bsp_display_lock(static_cast<uint32_t>(timeout_ms));
+        return lvgl_port_lock(static_cast<uint32_t>(timeout_ms));
     }, []() {
-        bsp_display_unlock();
+        lvgl_port_unlock();
         return true;
     });
 
@@ -269,7 +260,7 @@ extern "C" void app_main(void)
     }
 
     update_startup_screen("Loading resources...", 40);
-    const esp_err_t spiffs_result = bsp_spiffs_mount();
+    const esp_err_t spiffs_result = media_spiffs_mount();
     if (spiffs_result != ESP_OK && spiffs_result != ESP_ERR_INVALID_STATE) {
         ESP_UTILS_LOGW(
             "Internal storage unavailable: %s", esp_err_to_name(spiffs_result)
@@ -304,7 +295,7 @@ extern "C" void app_main(void)
     {
         LvLockGuard gui_guard;
 
-        if ((BSP_LCD_H_RES == 410) && (BSP_LCD_V_RES == 502)) {
+        if ((AMOLED_WIDTH == 410) && (AMOLED_HEIGHT == 502)) {
             Stylesheet *stylesheet =
                 new (std::nothrow) Stylesheet(STYLESHEET_410_502_DARK);
             ESP_UTILS_CHECK_NULL_EXIT(stylesheet, "Create stylesheet failed");

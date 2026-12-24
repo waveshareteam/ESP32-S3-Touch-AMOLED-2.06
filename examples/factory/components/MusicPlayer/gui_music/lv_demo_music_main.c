@@ -23,7 +23,7 @@
  *      DEFINES
  *********************/
 #define INTRO_TIME          2000
-#define MUSIC_COMPACT_TOUCH_CONTROLS (BSP_LCD_H_RES == 410 && BSP_LCD_V_RES == 502 && !APP_DEMO_MUSIC_LARGE)
+#define MUSIC_COMPACT_TOUCH_CONTROLS (AMOLED_WIDTH == 410 && AMOLED_HEIGHT == 502 && !APP_DEMO_MUSIC_LARGE)
 #if MUSIC_COMPACT_TOUCH_CONTROLS
     /* Reserve room for the enlarged button without pushing controls below the panel. */
     #define MUSIC_SPECTRUM_HEIGHT 230
@@ -187,10 +187,10 @@ lv_obj_t * lv_demo_music_main_create(lv_obj_t * parent, file_iterator_instance_t
      * player pre-roll because player itself starts at y=-20. */
     lv_obj_set_width(title_box, APP_DEMO_MUSIC_ROUND_TITLE_WIDTH);
     lv_obj_set_pos(title_box,
-                   (BSP_LCD_H_RES - APP_DEMO_MUSIC_ROUND_TITLE_WIDTH) / 2,
+                   (AMOLED_WIDTH - APP_DEMO_MUSIC_ROUND_TITLE_WIDTH) / 2,
                    APP_DEMO_MUSIC_HANDLE_SIZE + APP_DEMO_MUSIC_ROUND_TITLE_Y);
 
-    lv_obj_set_size(spectrum_obj, BSP_LCD_H_RES, APP_DEMO_MUSIC_ROUND_SPECTRUM_HEIGHT);
+    lv_obj_set_size(spectrum_obj, AMOLED_WIDTH, APP_DEMO_MUSIC_ROUND_SPECTRUM_HEIGHT);
     lv_obj_set_pos(spectrum_obj, 0,
                    APP_DEMO_MUSIC_HANDLE_SIZE + APP_DEMO_MUSIC_ROUND_SPECTRUM_Y);
     /* Spectrum triangles can extend beyond their object's coordinates. Keep
@@ -199,7 +199,7 @@ lv_obj_t * lv_demo_music_main_create(lv_obj_t * parent, file_iterator_instance_t
 
     lv_obj_set_width(icon_box, APP_DEMO_MUSIC_ROUND_ICONS_WIDTH);
     lv_obj_set_pos(icon_box,
-                   (BSP_LCD_H_RES - APP_DEMO_MUSIC_ROUND_ICONS_WIDTH) / 2,
+                   (AMOLED_WIDTH - APP_DEMO_MUSIC_ROUND_ICONS_WIDTH) / 2,
                    APP_DEMO_MUSIC_HANDLE_SIZE + APP_DEMO_MUSIC_ROUND_ICONS_Y);
 
     lv_obj_set_width(ctrl_box, APP_DEMO_MUSIC_ROUND_SAFE_SIZE);
@@ -208,7 +208,7 @@ lv_obj_t * lv_demo_music_main_create(lv_obj_t * parent, file_iterator_instance_t
 
     lv_obj_set_width(handle_box, APP_DEMO_MUSIC_ROUND_HANDLE_WIDTH);
     lv_obj_set_pos(handle_box,
-                   (BSP_LCD_H_RES - APP_DEMO_MUSIC_ROUND_HANDLE_WIDTH) / 2,
+                   (AMOLED_WIDTH - APP_DEMO_MUSIC_ROUND_HANDLE_WIDTH) / 2,
                    APP_DEMO_MUSIC_HANDLE_SIZE + APP_DEMO_MUSIC_ROUND_HANDLE_Y);
 #elif APP_DEMO_MUSIC_SQUARE
     static const int32_t grid_cols[] = {LV_GRID_FR(1), LV_GRID_TEMPLATE_LAST};

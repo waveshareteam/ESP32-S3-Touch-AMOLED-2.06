@@ -9,7 +9,8 @@
 #include <stdio.h>
 #include <string.h>
 
-#include "bsp/esp-bsp.h"
+#include "amoled_display.h"
+#include "media_io.h"
 #include "cbin_font.h"
 #include "esp_heap_caps.h"
 #include "esp_log.h"
@@ -25,7 +26,7 @@ namespace {
 
 constexpr char TAG[] = "XiaozhiUi";
 constexpr char COMMON_FONT_PATH[] =
-    BSP_SPIFFS_MOUNT_POINT "/xiaozhi/font.bin";
+    MEDIA_SPIFFS_MOUNT_POINT "/xiaozhi/font.bin";
 constexpr size_t MAX_COMMON_FONT_SIZE = 4 * 1024 * 1024;
 constexpr int TOP_BAR_HEIGHT = 54;
 constexpr int SUBTITLE_SINGLE_HEIGHT = 62;
@@ -114,9 +115,9 @@ bool XiaozhiUi::preload()
         (void)loadTextFont();
     }
     if (!_emoji_font) {
-        if (bsp_display_lock(0)) {
+        if (lvgl_port_lock(0)) {
             _emoji_font = font_emoji_64_init();
-            bsp_display_unlock();
+            lvgl_port_unlock();
         } else {
             ESP_LOGW(TAG, "Unable to lock LVGL while loading the emoji font");
         }
@@ -429,13 +430,13 @@ bool XiaozhiUi::loadTextFont()
         return false;
     }
 
-    if (!bsp_display_lock(0)) {
+    if (!lvgl_port_lock(0)) {
         ESP_LOGW(TAG, "Unable to lock LVGL while decoding the common font");
         heap_caps_free(data);
         return false;
     }
     lv_font_t *font = cbin_font_create(data);
-    bsp_display_unlock();
+    lvgl_port_unlock();
 
     if (!font) {
         ESP_LOGW(TAG, "Common font could not be decoded");
@@ -452,14 +453,14 @@ bool XiaozhiUi::loadTextFont()
 
 void XiaozhiUi::releaseTextFont()
 {
-    if (_cbin_font && !bsp_display_lock(0)) {
+    if (_cbin_font && !lvgl_port_lock(0)) {
         ESP_LOGE(TAG, "Unable to lock LVGL while releasing the common font");
         return;
     }
     if (_cbin_font) {
         cbin_font_delete(_cbin_font);
         _cbin_font = nullptr;
-        bsp_display_unlock();
+        lvgl_port_unlock();
     }
     if (_font_data) {
         heap_caps_free(_font_data);

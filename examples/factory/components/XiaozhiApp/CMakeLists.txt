@@ -25,7 +25,7 @@ idf_component_register(
     REQUIRES brookesia_core bsp_extra chat_history esp_audio_codec esp_audio_effects esp-sr xiaozhi-fonts esp_event esp_netif esp_xiaozhi nvs_flash
     PRIV_REQUIRES
         app_update
-        esp32_s3_touch_amoled_2_06
+        amoled_display media_io
         esp_http_client
         cjson
         efuse

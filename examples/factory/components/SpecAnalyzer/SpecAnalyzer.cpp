@@ -573,7 +573,7 @@ void SpecAnalyzer::audio_fft_task(void *pvParameters)
                 bytes_read += chunk_bytes_read;
 
                 // Short chunks bound normal pause latency to about 16 ms, even
-                // though the current BSP adapter ignores its timeout argument.
+                // though the audio adapter ignores its timeout argument.
                 if (!app->_capture_requested.load() || app->_worker_exit.load()) {
                     break;
                 }

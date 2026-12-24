@@ -6,8 +6,7 @@
 #include "freertos/task.h"
 #include "esp_system.h"
 #include "esp_log.h"
-#include "bsp/esp-bsp.h"
-#include "bsp/display.h"
+#include "amoled_display.h"
 #include "esp_dsp.h"
 #include "bsp_board_extra.h"
 
@@ -187,15 +186,15 @@ void app_main(void)
 {
     ESP_LOGI(TAG, "Starting Audio Spectrum Analyzer");
 
-    lv_display_t *disp = bsp_display_start();
-    if (disp)
-    {
-        bsp_display_backlight_on();
+    lv_display_t *disp = amoled_start(NULL, false);
+    if (!disp) {
+        return;
     }
+    amoled_set_brightness(100);
 
-    bsp_display_lock(pdMS_TO_TICKS(200));
+    lvgl_port_lock(pdMS_TO_TICKS(200));
     lv_example_canvas_10();
-    bsp_display_unlock();
+    lvgl_port_unlock();
 
     xTaskCreate(audio_fft_task, "audio_fft", 6 * 1024, NULL, 5, NULL);
 }

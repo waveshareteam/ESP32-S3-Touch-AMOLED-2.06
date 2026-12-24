@@ -8,6 +8,9 @@
 #include "driver/gpio.h"
 #include "driver/i2c_master.h"
 #include "sdkconfig.h"
+#include "esp_board_manager.h"
+#include "esp_board_periph.h"
+#include "esp_check.h"
 
 #define TAG "main"
 
@@ -37,21 +40,21 @@ static void IRAM_ATTR pmu_irq_handler(void *arg) {
 
 // I2C init with new API
 esp_err_t i2c_init() {
-    i2c_master_bus_config_t bus_config = {
-        .i2c_port = I2C_MASTER_NUM,
-        .sda_io_num = I2C_MASTER_SDA_IO,
-        .scl_io_num = I2C_MASTER_SCL_IO,
-        .clk_source = I2C_CLK_SRC_DEFAULT,
-        .glitch_ignore_cnt = 7,
-        .intr_priority = 0,
-        .trans_queue_depth = 0,
-        .flags = {
-            .enable_internal_pullup = 1,
-            .allow_pd = 0
-        }
-    };
-
-    i2c_new_master_bus(&bus_config, &i2c_bus_handle);
+    // Use only the PMU bus. Initializing all board devices would wake the panel.
+    void *config = nullptr;
+    ESP_RETURN_ON_ERROR(esp_board_manager_get_periph_config("i2c_master", &config), TAG, "I2C config");
+    auto bus_config = *static_cast<const i2c_master_bus_config_t *>(config);
+    bus_config.i2c_port = I2C_MASTER_NUM;
+    bus_config.sda_io_num = I2C_MASTER_SDA_IO;
+    bus_config.scl_io_num = I2C_MASTER_SCL_IO;
+    bus_config.glitch_ignore_cnt = 7;
+    bus_config.intr_priority = 0;
+    bus_config.flags.enable_internal_pullup = true;
+    ESP_RETURN_ON_ERROR(esp_board_periph_override_config("i2c_master", &bus_config, sizeof(bus_config)),
+                        TAG, "PMU bus settings");
+    void *bus = nullptr;
+    ESP_RETURN_ON_ERROR(esp_board_periph_ref_handle("i2c_master", &bus), TAG, "PMU bus");
+    i2c_bus_handle = static_cast<i2c_master_bus_handle_t>(bus);
 
     i2c_device_config_t dev_config = {
         .dev_addr_length = I2C_ADDR_BIT_LEN_7,
@@ -63,9 +66,7 @@ esp_err_t i2c_init() {
         }
     };
 
-    i2c_master_bus_add_device(i2c_bus_handle, &dev_config, &pmu_dev_handle);
-
-    return ESP_OK;
+    return i2c_master_bus_add_device(i2c_bus_handle, &dev_config, &pmu_dev_handle);
 }
 
 // PMU read function using new API

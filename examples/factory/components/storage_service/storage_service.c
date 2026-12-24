@@ -13,7 +13,7 @@
 #include <string.h>
 #include <unistd.h>
 
-#include "bsp/esp-bsp.h"
+#include "media_io.h"
 #include "esp_crc.h"
 #include "esp_log.h"
 #include "esp_timer.h"
@@ -66,23 +66,23 @@ static void clear_card_details(storage_service_info_t *info)
 static esp_err_t populate_card_details_locked(storage_service_info_t *info)
 {
     clear_card_details(info);
-    if (!s_volume_mounted || bsp_sdcard == NULL) {
+    if (!s_volume_mounted || media_sdcard == NULL) {
         return ESP_ERR_INVALID_STATE;
     }
 
-    strlcpy(info->card_name, bsp_sdcard->cid.name, sizeof(info->card_name));
+    strlcpy(info->card_name, media_sdcard->cid.name, sizeof(info->card_name));
     info->capacity_bytes =
-        (uint64_t)bsp_sdcard->csd.capacity * (uint64_t)bsp_sdcard->csd.sector_size;
-    if (bsp_sdcard->host.get_bus_width != NULL) {
-        const size_t width = bsp_sdcard->host.get_bus_width(bsp_sdcard->host.slot);
+        (uint64_t)media_sdcard->csd.capacity * (uint64_t)media_sdcard->csd.sector_size;
+    if (media_sdcard->host.get_bus_width != NULL) {
+        const size_t width = media_sdcard->host.get_bus_width(media_sdcard->host.slot);
         info->bus_width = width <= UINT32_MAX ? (uint32_t)width : 0;
     }
     if (info->bus_width == 0) {
-        info->bus_width = 1U << bsp_sdcard->log_bus_width;
+        info->bus_width = 1U << media_sdcard->log_bus_width;
     }
-    info->frequency_khz = bsp_sdcard->real_freq_khz > 0
-                              ? (uint32_t)bsp_sdcard->real_freq_khz
-                              : bsp_sdcard->max_freq_khz;
+    info->frequency_khz = media_sdcard->real_freq_khz > 0
+                              ? (uint32_t)media_sdcard->real_freq_khz
+                              : media_sdcard->max_freq_khz;
 
     uint64_t filesystem_total = 0;
     uint64_t filesystem_free = 0;
@@ -97,11 +97,11 @@ static esp_err_t populate_card_details_locked(storage_service_info_t *info)
 
 static esp_err_t probe_card_locked(void)
 {
-    if (!s_volume_mounted || bsp_sdcard == NULL) {
+    if (!s_volume_mounted || media_sdcard == NULL) {
         return ESP_ERR_INVALID_STATE;
     }
 
-    esp_err_t result = sdmmc_get_status(bsp_sdcard);
+    esp_err_t result = sdmmc_get_status(media_sdcard);
     if (result != ESP_OK) {
         return result;
     }
@@ -122,7 +122,7 @@ static esp_err_t unmount_locked(void)
     }
 
     s_state = STORAGE_SERVICE_STATE_EJECTING;
-    const esp_err_t result = bsp_sdcard_unmount();
+    const esp_err_t result = media_sdcard_unmount();
     if (result == ESP_OK || result == ESP_ERR_INVALID_STATE) {
         s_volume_mounted = false;
         s_state = STORAGE_SERVICE_STATE_UNMOUNTED;
@@ -179,7 +179,7 @@ static esp_err_t mount_locked(bool probe_existing)
     }
 
     s_state = STORAGE_SERVICE_STATE_MOUNTING;
-    const esp_err_t result = bsp_sdcard_mount();
+    const esp_err_t result = media_sdcard_mount();
     if (result != ESP_OK) {
         s_volume_mounted = false;
         s_state = STORAGE_SERVICE_STATE_ERROR;

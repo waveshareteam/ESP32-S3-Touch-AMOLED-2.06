@@ -1,0 +1,12 @@
+dependencies:
+  waveshare/waveshare_boards: "0.3.9"
+  espressif/esp_board_manager: "0.7.6"
+  espressif/esp_lvgl_port:
+    version: "^2"
+    public: true
+  lvgl/lvgl:
+    version: "9.5.0"
+    public: true
+  waveshare/esp_lcd_sh8601: "^2"
+  espressif/esp_lcd_touch_cst816s: "^1.1.2"
+  espressif/esp_lcd_touch_ft5x06: "^1"

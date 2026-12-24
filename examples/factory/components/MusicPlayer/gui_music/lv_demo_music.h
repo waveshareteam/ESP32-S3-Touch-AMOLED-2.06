@@ -18,12 +18,12 @@ extern "C" {
 
 #define APP_DEMO_MUSIC_ENABLE       1
 #define APP_DEMO_MUSIC_LARGE        0
-#define APP_DEMO_MUSIC_ROUND        (BSP_LCD_H_RES == 466 && BSP_LCD_V_RES == 466)
+#define APP_DEMO_MUSIC_ROUND        (AMOLED_WIDTH == 466 && AMOLED_HEIGHT == 466)
 /* Upstream's SQUARE mode deliberately splits the cover and controls over two
  * pages.  The 466 px round product instead uses a compact one-page player, so
  * keep SQUARE for genuinely square, non-round targets only. */
-#define APP_DEMO_MUSIC_SQUARE       (BSP_LCD_H_RES == BSP_LCD_V_RES && !APP_DEMO_MUSIC_ROUND)
-#define APP_DEMO_MUSIC_LANDSCAPE    (BSP_LCD_H_RES > BSP_LCD_V_RES)
+#define APP_DEMO_MUSIC_SQUARE       (AMOLED_WIDTH == AMOLED_HEIGHT && !APP_DEMO_MUSIC_ROUND)
+#define APP_DEMO_MUSIC_LANDSCAPE    (AMOLED_WIDTH > AMOLED_HEIGHT)
 
 #if APP_DEMO_MUSIC_ENABLE
 
@@ -42,7 +42,7 @@ extern "C" {
  * values explicit: the round layout is deliberately composed for this panel,
  * rather than obtained by scaling the rectangular demo. */
 #define APP_DEMO_MUSIC_ROUND_SAFE_MARGIN    70
-#define APP_DEMO_MUSIC_ROUND_SAFE_SIZE      (BSP_LCD_H_RES - (2 * APP_DEMO_MUSIC_ROUND_SAFE_MARGIN))
+#define APP_DEMO_MUSIC_ROUND_SAFE_SIZE      (AMOLED_WIDTH - (2 * APP_DEMO_MUSIC_ROUND_SAFE_MARGIN))
 #define APP_DEMO_MUSIC_ROUND_DETAIL_TOP     70
 #define APP_DEMO_MUSIC_ROUND_DETAIL_BOTTOM  70
 #define APP_DEMO_MUSIC_ROUND_PROGRESS_WIDTH 220
